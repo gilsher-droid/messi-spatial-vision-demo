@@ -1,1 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Messi Spatial Vision Demo</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #102b1f;
+      color: white;
+      text-align: center;
+    }
 
+    h1 {
+      margin: 20px 10px 5px;
+      font-size: 28px;
+    }
+
+    p {
+      margin: 8px auto;
+      max-width: 720px;
+      font-size: 18px;
+      line-height: 1.5;
+    }
+
+    .pitch {
+      position: relative;
+      width: 90vw;
+      max-width: 900px;
+      height: 520px;
+      margin: 25px auto;
+      background: linear-gradient(90deg, #1f7a3a, #249447);
+      border: 4px solid white;
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .center-line {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 3px;
+      height: 100%;
+      background: rgba(255,255,255,0.7);
+    }
+
+    .center-circle {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 130px;
+      height: 130px;
+      border: 3px solid rgba(255,255,255,0.7);
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .player {
+      position: absolute;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: bold;
+      z-index: 5;
+    }
+
+    .messi {
+      background: #ffd447;
+      color: #222;
+      width: 42px;
+      height: 42px;
+      box-shadow: 0 0 18px #ffd447;
+    }
+
+    .teammate {
+      background: #2f80ed;
+    }
+
+    .defender {
+      background: #eb5757;
+    }
+
+    .ball {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 6;
+      transition: all 2s ease-in-out;
+    }
+
+    .overlay {
+      position: absolute;
+      opacity: 0;
+      transition: opacity 0.5s;
+      pointer-events: none;
+    }
+
+    .visible {
+      opacity: 1;
+    }
+
+    .line {
+      height: 3px;
+      background: rgba(255,255,255,0.8);
+      transform-origin: left center;
+      z-index: 2;
+    }
+
+    .future {
+      width: 42px;
+      height: 42px;
+      border: 3px dashed #fff;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 1;
+    }
+
+    .label {
+      background: rgba(0,0,0,0.65);
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 14px;
+      z-index: 8;
+    }
+
+    .pass-lane {
+      height: 14px;
+      background: rgba(255, 212, 71, 0.45);
+      transform-origin: left center;
+      border-radius: 999px;
+      z-index: 1;
+    }
+
+    .best {
+      background: rgba(255, 212, 71, 0.85);
+      box-shadow: 0 0 18px #ffd447;
+    }
+
+    .controls {
+      margin-bottom: 20px;
+    }
+
+    button {
+      font-size: 18px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      background: #ffd447;
+      color: #222;
+      font-weight: bold;
+    }
+
+    .message {
+      min-height: 70px;
+      max-width: 760px;
+      margin: 10px auto 25px;
+      font-size: 22px;
+      line-height: 1.4;
+      padding: 0 20px;
+    }
+
+    .small {
+      font-size: 15px;
+      opacity: 0.85;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>See the Pitch Through Messi’s Eyes</h1>
+  <p>
+    A football pass looks simple. But hidden inside it are distance, angle, speed,
+    timing, prediction, and risk.
+  </p>
+
+  <div class="pitch" id="pitch">
+    <div class="center-line"></div>
+    <div class="center-circle"></div>
+
+    <div class="player messi" style="left: 35%; top: 65%;">M</div>
+    <div class="ball" id="ball" style="left: 39%; top: 62%;"></div>
+
+    <div class="player teammate" style="left: 62%; top: 32%;">A</div>
+    <div class="player teammate" style="left: 70%; top: 72%;">B</div>
+    <div class="player teammate" style="left: 48%; top: 22%;">C</div>
+
+    <div class="player defender" style="left: 55%; top: 46%;">D</div>
+    <div class="player defender" style="left: 63%; top: 58%;">D</div>
+    <div class="player defender" style="left: 75%; top: 43%;">D</div>
+
+    <!-- Passing lanes -->
+    <div class="overlay pass-lane" id="lane1" style="left: 35%; top: 65%; width: 360px; transform: rotate(-39deg);"></div>
+    <div class="overlay pass-lane best" id="lane2" style="left: 35%; top: 65%; width: 365px; transform: rotate(8deg);"></div>
+    <div class="overlay pass-lane" id="lane3" style="left: 35%; top: 65%; width: 260px; transform: rotate(-70deg);"></div>
+
+    <!-- Future positions -->
+    <div class="overlay future" id="futureA" style="left: 68%; top: 27%;"></div>
+    <div class="overlay future" id="futureB" style="left: 78%; top: 69%;"></div>
+    <div class="overlay future" id="futureD" style="left: 67%; top: 55%;"></div>
+
+    <!-- Measurement labels -->
+    <div class="overlay label" id="speed1" style="left: 63%; top: 25%;">speed: 6.2 m/s</div>
+    <div class="overlay label" id="speed2" style="left: 72%; top: 77%;">speed: 7.1 m/s</div>
+    <div class="overlay label" id="angle" style="left: 46%; top: 58%;">angle: 18°</div>
+    <div class="overlay label" id="time" style="left: 58%; top: 68%;">ball arrives: 1.6 sec</div>
+    <div class="overlay label" id="risk" style="left: 59%; top: 52%;">defender arrives: 1.8 sec</div>
+  </div>
+
+  <div class="controls">
+    <button id="nextBtn">Start</button>
+  </div>
+
+  <div class="message" id="message">
+    Messi does not just see where players are. He sees where they are about to be.
+  </div>
+
+  <p class="small">
+    Version 1: Fundamatics spatial vision demo
+  </p>
+
+  <script>
+    let step = 0;
+
+    const messages = [
+      "Messi does not just see where players are. He sees where they are about to be.",
+      "Step 1: Everyone is moving. The real question is not position — it is motion.",
+      "Step 2: Messi predicts future positions before they happen.",
+      "Step 3: Passing lanes appear. Some look open, but are actually dangerous.",
+      "Step 4: Distance, speed, angle, and timing reveal the hidden mathematics.",
+      "Step 5: The best pass is not to the player. It is to the future space.",
+      "Messi is not calculating equations. His brain has internalized the mathematics of space, time, and motion."
+    ];
+
+    const button = document.getElementById("nextBtn");
+    const message = document.getElementById("message");
+    const ball = document.getElementById("ball");
+
+    function show(ids) {
+      ids.forEach(id => document.getElementById(id).classList.add("visible"));
+    }
+
+    function hideAll() {
+      document.querySelectorAll(".overlay").forEach(el => el.classList.remove("visible"));
+      ball.style.left = "39%";
+      ball.style.top = "62%";
+    }
+
+    button.addEventListener("click", () => {
+      step++;
+
+      if (step >= messages.length) {
+        step = 0;
+        hideAll();
+        button.textContent = "Start";
+        message.textContent = messages[0];
+        return;
+      }
+
+      message.textContent = messages[step];
+      button.textContent = step === messages.length - 1 ? "Restart" : "Next";
+
+      if (step === 1) {
+        show(["speed1", "speed2"]);
+      }
+
+      if (step === 2) {
+        show(["futureA", "futureB", "futureD"]);
+      }
+
+      if (step === 3) {
+        show(["lane1", "lane2", "lane3"]);
+      }
+
+      if (step === 4) {
+        show(["angle", "time", "risk"]);
+      }
+
+      if (step === 5) {
+        ball.style.left = "78%";
+        ball.style.top = "69%";
+      }
+    });
+  </script>
+</body>
+</html>
